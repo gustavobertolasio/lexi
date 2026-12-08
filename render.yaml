@@ -3,7 +3,7 @@ services:
     name: lexi-web
     runtime: node
     region: oregon
-    plan: starter
+    plan: free
     branch: main
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @lexi/web build
     startCommand: pnpm --filter @lexi/web exec next start -p $PORT
