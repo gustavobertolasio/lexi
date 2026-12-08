@@ -8,7 +8,7 @@ services:
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @lexi/web build
     startCommand: pnpm --filter @lexi/web exec next start -p $PORT
     healthCheckPath: /entrar
-    autoDeploy: true
+    autoDeploy: false # o deploy é disparado pelo CI, depois das migrations
     envVars:
       - { key: NODE_VERSION, value: '22' }
       - { key: NEXT_TELEMETRY_DISABLED, value: '1' }

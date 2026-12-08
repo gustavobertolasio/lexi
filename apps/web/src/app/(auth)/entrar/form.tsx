@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useActionState } from 'react';
 import { signIn } from '@/app/actions/auth';
 
-export function SignInForm({ deleted }: { deleted: boolean }) {
+export function SignInForm({ deleted, profileMissing }: { deleted: boolean; profileMissing?: boolean }) {
   const [state, action, pending] = useActionState(signIn, undefined);
   return (
     <form action={action} className="auth-form stack" noValidate>
@@ -14,6 +14,9 @@ export function SignInForm({ deleted }: { deleted: boolean }) {
         <h2 style={{ marginTop: 6 }}>Bem-vindo de volta</h2>
       </div>
       {deleted && <Note tone="ok">Sua conta e seus dados foram excluídos.</Note>}
+      {profileMissing && (
+        <Note tone="warn">Não encontramos os dados da sua conta. Tente entrar de novo; se persistir, fale com o suporte.</Note>
+      )}
       <div className="field">
         <label htmlFor="email">E-mail</label>
         <input className="input" id="email" name="email" type="email" autoComplete="email" inputMode="email" required defaultValue={state?.values?.email} />

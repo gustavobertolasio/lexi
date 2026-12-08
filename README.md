@@ -24,5 +24,17 @@ Edite `packages/content/src/tracks/*.ts`. O schema Zod recusa questões inválid
 3. Preencha as variáveis `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
 4. No Supabase → Auth → URL Configuration, adicione `https://SEU-DOMINIO/auth/confirmar`.
 
+## CI/CD
+Em todo push/PR: lint, tipos, unitários, auditoria, E2E (com Supabase próprio), Gitleaks e CodeQL.
+No `main`, com tudo verde, o job `deploy` aplica as migrations no Supabase (`supabase db push`) e só então dispara o deploy no Render.
+
+Segredos em GitHub → Settings → Environments → `production`:
+- `SUPABASE_ACCESS_TOKEN` — supabase.com/dashboard/account/tokens
+- `SUPABASE_PROJECT_REF` — o id do projeto (o trecho `xxxx` de `https://xxxx.supabase.co`)
+- `SUPABASE_DB_PASSWORD` — a senha do banco (Project Settings → Database)
+- `RENDER_DEPLOY_HOOK_URL` — Render → serviço → Settings → Deploy Hook
+
+Migrations novas: `npx supabase migration new nome`, edite o SQL em `supabase/migrations/`, teste com `npx supabase db reset` e faça o commit.
+
 ## Segurança e LGPD
 RLS só-leitura do próprio usuário; toda escrita via server actions com service role; XP recalculado no servidor (teto diário). CSP com nonce, HSTS, sem `X-Powered-By`. Consentimentos versionados, exportação em `/api/me/export`, exclusão definitiva no Perfil.

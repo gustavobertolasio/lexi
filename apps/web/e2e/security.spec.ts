@@ -48,3 +48,25 @@ test.describe('segurança', () => {
     expect(profiles.data?.map((p) => p.id)).toEqual([uid]); // só enxerga o próprio perfil
   });
 });
+
+test('sessão sem perfil não entra em laço de redirecionamento', async ({ page }, info) => {
+  const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  test.skip(!URL || !SERVICE, 'variáveis do Supabase ausentes');
+  const email = uniqueEmail(`noprof-${info.project.name}`);
+  const name = `Sem Perfil ${Date.now()}`;
+  await page.goto('/criar-conta');
+  await page.getByLabel('Nome', { exact: true }).fill(name);
+  await page.getByLabel('E-mail', { exact: true }).fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
+  await page.getByRole('checkbox', { name: /Termos de Uso/ }).check();
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(page).toHaveURL(/\/configurar/);
+
+  const admin = createClient(URL, SERVICE!, { auth: { persistSession: false } });
+  const { data } = await admin.from('profiles').select('id').eq('name', name).order('created_at', { ascending: false }).limit(1);
+  await admin.from('profiles').delete().eq('id', data![0]!.id);
+
+  await page.goto('/inicio');
+  await expect(page).toHaveURL(/\/entrar\?erro=perfil/);
+  await expect(page.getByText('Não encontramos os dados da sua conta')).toBeVisible();
+});

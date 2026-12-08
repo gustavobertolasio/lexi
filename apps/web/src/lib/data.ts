@@ -31,8 +31,10 @@ export const requireProfile = cache(async (opts: { onboarded?: boolean } = { onb
   const user = await getUser();
   if (!user) redirect('/entrar');
   const supabase = await supabaseServer();
-  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single<Profile>();
-  if (!profile) redirect('/entrar');
+  const { data: profile, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle<Profile>();
+  if (error) console.error('[requireProfile]', error.code, error.message);
+  // Logado sem perfil: mandar para /entrar criaria um laço com o proxy (que devolve logados para /inicio).
+  if (!profile) redirect('/auth/sem-perfil');
   if (opts.onboarded && !profile.onboarded) redirect('/configurar');
   return { user, profile };
 });
