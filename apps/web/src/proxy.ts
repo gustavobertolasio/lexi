@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { publicEnv } from '@/lib/env';
 
 const PUBLIC = ['/entrar', '/criar-conta', '/privacidade', '/termos', '/auth/'];
 
@@ -45,7 +46,7 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC.some((p) => path.startsWith(p));
   const redirect = (to: string) => {
-    const r = NextResponse.redirect(new URL(to, request.url));
+    const r = NextResponse.redirect(new URL(to, publicEnv.NEXT_PUBLIC_SITE_URL));
     response.cookies.getAll().forEach((c) => r.cookies.set(c));
     return r;
   };
