@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+# Scripts de instalação permitidos (pnpm bloqueia os demais por segurança de supply chain)
+allowBuilds:
+  esbuild: true

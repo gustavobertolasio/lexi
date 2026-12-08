@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+@import '@lexi/ui/styles.css';
+
+/* Tokens do design system disponíveis como utilitários Tailwind (ex.: text-ink-3, border-rule). */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --font-serif: var(--serif);
+  --font-sans: var(--sans);
+}

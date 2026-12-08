@@ -1,0 +1,38 @@
+import { getTrack } from '@lexi/content';
+import { expect, type Page } from '@playwright/test';
+
+export const PASSWORD = 'SenhaE2E-2026';
+export const uniqueEmail = (tag: string) => `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@exemplo.test`;
+
+export async function signUp(page: Page, email: string, name = 'Ana Teste') {
+  await page.goto('/criar-conta');
+  await page.getByLabel('Nome', { exact: true }).fill(name);
+  await page.getByLabel('E-mail', { exact: true }).fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
+  await page.getByRole('checkbox', { name: /Termos de Uso/ }).check();
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(page).toHaveURL(/\/configurar/);
+}
+
+/** Completa o onboarding escolhendo Foundation. */
+export async function onboard(page: Page) {
+  await page.getByRole('button', { name: /Passar em uma prova/ }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click(); // trilha TOLES já vem marcada
+  await page.getByRole('button', { name: /Foundation/ }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: '30 min' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Começar a estudar' }).click();
+  await expect(page).toHaveURL(/\/inicio/);
+}
+
+/** Resposta certa a partir do conteúdo (o teste conhece o gabarito; o navegador não). */
+export function correctOption(question: string): string {
+  const level = getTrack('toles')!.levels.find((l) => l.id === 'F')!;
+  const term = question.match(/“(.+)”/)?.[1];
+  if (term) return level.cards.find((c) => c.term === term)!.meaning;
+  const all = [...level.grammar, ...level.reading.questions, ...level.listening.questions];
+  const q = all.find((x) => x.q === question)!;
+  return q.options[q.answer]!;
+}
