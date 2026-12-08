@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { publicEnv } from '@/lib/env';
 
 export type FormValues = { name?: string; email?: string; terms?: boolean; marketing?: boolean };
 export type FormState = { error?: string; info?: string; values?: FormValues } | undefined;
@@ -38,7 +39,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
     email,
     password,
     options: {
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/confirmar`,
+      emailRedirectTo: `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/confirmar`,
       data: { name, terms_version: process.env.TERMS_VERSION ?? '2026-12', marketing: marketing === 'on' },
     },
   });
