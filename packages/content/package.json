@@ -10,5 +10,5 @@
     "lint": "tsc -p tsconfig.json"
   },
   "dependencies": { "@lexi/core": "workspace:*", "zod": "^4.1.12" },
-  "devDependencies": { "vitest": "^3.2.4" }
+  "devDependencies": { "vitest": "^5.1.2" }
 }
