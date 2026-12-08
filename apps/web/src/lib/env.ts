@@ -10,5 +10,11 @@ export const publicEnv = z
   .parse({
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    // Vazio conta como ausente; no Render, RENDER_EXTERNAL_URL já traz o endereço público.
+    NEXT_PUBLIC_SITE_URL: blank(process.env.NEXT_PUBLIC_SITE_URL) ?? blank(process.env.RENDER_EXTERNAL_URL),
   });
+
+function blank(v: string | undefined) {
+  const t = v?.trim().replace(/\/+$/, '');
+  return t ? t : undefined;
+}
