@@ -1,5 +1,5 @@
 import type { BadgeDef } from '@lexi/core';
-import { type Level, type Question, type SkillId, type Track } from './schema';
+import { type Level, type ObjectiveSkill, type PlacementItem, type Question, type SkillId, type Track, type WritingTask } from './schema';
 import { toles } from './tracks/toles';
 
 export * from './schema';
@@ -22,6 +22,7 @@ export const skills: { id: SkillId; name: string }[] = [
   { id: 'gram', name: 'Gramática' },
   { id: 'read', name: 'Leitura' },
   { id: 'listen', name: 'Escuta' },
+  { id: 'write', name: 'Escrita' },
 ];
 
 export const purposes = [
@@ -46,7 +47,7 @@ export const getLevel = (track: Track, id: string | null | undefined): Level =>
   track.levels.find((l) => l.id === id) ?? track.levels[0]!;
 
 /** Questões de uma lição. Vocabulário é gerado a partir dos cards com distratores determinísticos por semente. */
-export function lessonQuestions(level: Level, skill: SkillId, seed = 1): Question[] {
+export function lessonQuestions(level: Level, skill: ObjectiveSkill, seed = 1): Question[] {
   if (skill === 'gram') return level.grammar;
   if (skill === 'read') return level.reading.questions;
   if (skill === 'listen') return level.listening.questions;
@@ -59,6 +60,22 @@ export function lessonQuestions(level: Level, skill: SkillId, seed = 1): Questio
       const options = shuffle([card.meaning, ...others]);
       return { q: `O que significa “${card.term}”?`, options, answer: options.indexOf(card.meaning) };
     });
+}
+
+/** Tarefa de escrita do nível (a primeira, ou a de id informado). */
+export const writingTask = (level: Level, id?: string): WritingTask | undefined =>
+  id ? level.writing.find((w) => w.id === id) : level.writing[0];
+
+/**
+ * Itens do nivelamento com as opções embaralhadas pela semente (o gabarito no arquivo pode ficar
+ * sempre na mesma posição). Mesma semente → mesma ordem: o servidor reconstrói para corrigir.
+ */
+export function placementItems(track: Track, seed: number): PlacementItem[] {
+  const rand = mulberry32(seed);
+  return (track.placement?.items ?? []).map((item) => {
+    const order = item.options.map((_, i) => i).map((i) => [rand(), i] as const).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+    return { ...item, options: order.map((i) => item.options[i]!), answer: order.indexOf(item.answer) };
+  });
 }
 
 function mulberry32(a: number) {

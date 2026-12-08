@@ -23,7 +23,7 @@ export function Lesson(props: {
   const { questions } = props;
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
-  const [feedback, setFeedback] = useState<{ choice: number; answer: number; correct: boolean } | null>(null);
+  const [feedback, setFeedback] = useState<{ choice: number; answer: number; correct: boolean; explain: string | null } | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [celebrations, setCelebrations] = useState<Celebration[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -144,6 +144,7 @@ export function Lesson(props: {
             <Note tone={feedback.correct ? 'ok' : 'err'}>
               {feedback.correct ? 'Correto.' : `Resposta certa: ${q.options[feedback.answer]}`}
             </Note>
+            {feedback.explain && <p className="mu" style={{ marginTop: 10 }}>{feedback.explain}</p>}
             <Button variant="primary" block go style={{ marginTop: 16 }} onClick={next} disabled={pending} autoFocus>
               {i + 1 < questions.length ? 'Continuar' : pending ? 'Salvando…' : 'Ver resultado'}
             </Button>

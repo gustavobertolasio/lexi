@@ -17,7 +17,7 @@ test('telas do app sem violações de acessibilidade', async ({ page }, info) =>
   await signUp(page, uniqueEmail(`a11y-${info.project.name}`));
   await onboard(page);
   await page.getByRole('button', { name: 'Continuar' }).click();
-  for (const path of ['/inicio', '/trilha', '/praticar', '/conquistas', '/perfil', '/praticar/gram']) {
+  for (const path of ['/inicio', '/trilha', '/trilha/F', '/praticar', '/conquistas', '/perfil', '/praticar/gram', '/praticar/write']) {
     await page.goto(path);
     const { violations } = await scan(page);
     expect(violations.map((v) => `${path}: ${v.id} (${v.nodes.length})`)).toEqual([]);

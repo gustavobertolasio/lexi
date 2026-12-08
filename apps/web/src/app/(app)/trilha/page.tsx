@@ -39,6 +39,13 @@ export default async function Page() {
                 <div style={{ margin: '10px 0 2px' }}>
                   <Track value={(100 * n) / skills.length} />
                 </div>
+                {!locked && (
+                  <Link href={`/trilha/${L.id}`} className={itemClass()}>
+                    <span className="n">§ 0</span>
+                    Antes de começar
+                    <em>Guia do nível</em>
+                  </Link>
+                )}
                 {skills.map((s, k) => {
                   const done = p.isDone(L.id, s.id);
                   const cur = !done && i === li && skills.slice(0, k).every((x) => p.isDone(L.id, x.id));

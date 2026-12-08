@@ -96,3 +96,4 @@ export const earnedBadges = (defs: BadgeDef[], stats: Stats, alreadyEarned: Iter
   const owned = new Set(alreadyEarned);
   return defs.filter((b) => !owned.has(b.id) && stats[b.rule.metric] >= b.rule.gte);
 };
+export * from './grading';

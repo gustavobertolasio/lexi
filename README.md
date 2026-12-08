@@ -18,6 +18,13 @@ pnpm dev                            # http://localhost:3000
 ## Adicionar conteúdo
 Edite `packages/content/src/tracks/*.ts`. O schema Zod recusa questões inválidas no `pnpm test`. (Fase 3: Payload CMS para editar pelo navegador, no mesmo formato.)
 
+## Agentes de conteúdo e correção
+Dois agentes do Claude Code (`.claude/agents/`) preparam o conteúdo; a plataforma executa:
+- `legal-english-author`: nivelamento, trilhas, questões, textos, tarefas de escrita e o briefing de cada nível.
+- `legal-english-grader`: rubricas e calibração da escrita livre, explicações das questões e o motor de correção (`packages/core/src/grading.ts`).
+
+Fluxo, contratos e limites em [docs/agentes.md](docs/agentes.md).
+
 ## Deploy (Render)
 1. Crie um projeto no Supabase Cloud e rode `npx supabase db push`.
 2. No Render: New → Blueprint → este repositório (usa `render.yaml`).

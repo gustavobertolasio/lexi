@@ -17,7 +17,7 @@ describe('conteúdo', () => {
   });
   it('questões geradas de todas as habilidades são válidas e determinísticas', () => {
     const level = getLevel(getTrack('toles')!, 'F');
-    for (const s of skills) {
+    for (const s of skills.filter((x) => x.id !== 'write') as { id: 'vocab' | 'gram' | 'read' | 'listen' }[]) {
       const qs = lessonQuestions(level, s.id, 42);
       expect(qs.length).toBeGreaterThan(0);
       qs.forEach((q) => expect(() => Question.parse(q)).not.toThrow());

@@ -9,7 +9,7 @@ export async function GET() {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'não autenticado' }, { status: 401 });
 
-  const tables = ['profiles', 'consents', 'xp_events', 'lesson_results', 'stages', 'srs_cards', 'user_badges'] as const;
+  const tables = ['profiles', 'consents', 'xp_events', 'lesson_results', 'stages', 'srs_cards', 'user_badges', 'writing_submissions', 'placement_results'] as const;
   const rows = await Promise.all(tables.map((t) => supabase.from(t).select('*')));
   const body = {
     exportadoEm: new Date().toISOString(),

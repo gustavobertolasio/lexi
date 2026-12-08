@@ -36,3 +36,9 @@ export function correctOption(question: string): string {
   const q = all.find((x) => x.q === question)!;
   return q.options[q.answer]!;
 }
+
+/** Opção certa de um item do nivelamento, pelo texto da pergunta (as opções vêm embaralhadas). */
+export function placementAnswer(question: string): string {
+  const item = getTrack('toles')!.placement!.items.find((i) => i.q === question)!;
+  return item.options[item.answer]!;
+}

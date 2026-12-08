@@ -231,3 +231,20 @@ button.item:hover{background:var(--hover)}
 /* Itens que são links */
 a.item{text-decoration:none;color:inherit}a.item:hover{background:var(--hover)}
 p a:not(.btn),.mu a:not(.btn){color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- Escrita, briefing e nivelamento ---------- */
+textarea.input{font:400 var(--fs-md)/1.6 var(--sans);min-height:240px;background:var(--surface)}
+.lead{font:400 var(--fs-lg)/1.55 var(--serif);color:var(--ink)}
+.guidance,.brief-list{margin:0;padding-left:1.2em;display:grid;gap:var(--s-2);color:var(--ink-2)}
+.guidance li::marker,.brief-list li::marker{color:var(--accent)}
+.crit{padding:var(--s-3) 0 var(--s-3) var(--s-4);border-left:2px solid var(--rule)}
+.crit p{margin-top:4px;font-size:var(--fs-sm)}
+.crit.is-met{border-color:var(--ok)}.crit.is-missed{border-color:var(--err)}
+details.block>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:var(--s-3)}
+details.block>summary::-webkit-details-marker{display:none}
+details.block>summary::after{content:'+';font-family:var(--serif);color:var(--accent)}
+details.block[open]>summary::after{content:'−'}
+details.block[open]>summary{margin-bottom:var(--s-3)}
+.answer{white-space:pre-wrap;font:400 var(--fs-md)/1.6 var(--serif);color:var(--ink)}
+.review{margin:0;padding-left:1.2em}.review li{padding:var(--s-3) 0;border-bottom:1px solid var(--rule)}
+.review li p+p{margin-top:4px}

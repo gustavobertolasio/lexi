@@ -1,4 +1,6 @@
 import type { Track } from '../schema';
+import { tolesPlacement } from './toles-placement';
+import { tolesBriefings, tolesWriting } from './toles-writing';
 
 const q = (question: string, options: string[], answer: number) => ({ q: question, options, answer });
 const c = (term: string, meaning: string, example: string) => ({ term, meaning, example });
@@ -10,11 +12,14 @@ export const toles: Track = {
   description: 'Test of Legal English Skills: Foundation, Higher e Advanced.',
   speechLang: 'en-GB',
   status: 'published',
+  placement: tolesPlacement,
   levels: [
     {
       id: 'S',
       name: 'Starter',
       cefr: 'A1–A2',
+      briefing: tolesBriefings.S,
+      writing: tolesWriting.S,
       cards: [
         c('lawyer', 'advogado(a)', 'She is a lawyer.'),
         c('judge', 'juiz / juíza', 'The judge is fair.'),
@@ -49,6 +54,8 @@ export const toles: Track = {
       id: 'F',
       name: 'Foundation',
       cefr: 'B1',
+      briefing: tolesBriefings.F,
+      writing: tolesWriting.F,
       cards: [
         c('claimant', 'autor / requerente', 'The claimant filed a case.'),
         c('defendant', 'réu', 'The defendant denied the claim.'),
@@ -80,6 +87,8 @@ export const toles: Track = {
       id: 'H',
       name: 'Higher',
       cefr: 'B2',
+      briefing: tolesBriefings.H,
+      writing: tolesWriting.H,
       cards: [
         c('breach', 'violação', 'He is in breach of contract.'),
         c('damages', 'indenização', 'The court awarded damages.'),
@@ -107,6 +116,8 @@ export const toles: Track = {
       id: 'A',
       name: 'Advanced',
       cefr: 'C1',
+      briefing: tolesBriefings.A,
+      writing: tolesWriting.A,
       cards: [
         c('tort', 'ilícito civil', 'Negligence is a tort.'),
         c('precedent', 'precedente', 'It sets a binding precedent.'),

@@ -1,9 +1,11 @@
 'use server';
 
-import { badges, getLevel, getTrack, lessonQuestions, purposes, skills, SkillId, tracks } from '@lexi/content';
+import { badges, getLevel, getTrack, lessonQuestions, ObjectiveSkill, placementItems, purposes, skills, SkillId, tracks, writingTask } from '@lexi/content';
 import {
   earnedBadges,
+  gradeText,
   lessonXp,
+  placeLevel,
   levelOf,
   newCard,
   review,
@@ -81,7 +83,7 @@ export async function setCurrentLevel(levelId: string) {
 const LessonRef = z.object({
   trackId: z.string().max(32),
   levelId: z.string().max(4),
-  skill: SkillId,
+  skill: ObjectiveSkill,
   seed: z.number().int().min(1).max(2 ** 31),
 });
 
@@ -99,7 +101,7 @@ export async function gradeAnswer(input: z.input<typeof LessonRef> & { index: nu
   const ref = LessonRef.parse(input);
   const q = questionsFor(ref)[z.number().int().min(0).parse(input.index)];
   if (!q) throw new Error('questão inválida');
-  return { correct: q.answer === input.choice, answer: q.answer };
+  return { correct: q.answer === input.choice, answer: q.answer, explain: q.explain ?? null };
 }
 
 export async function submitLesson(input: z.input<typeof LessonRef> & { answers: number[] }) {
@@ -132,6 +134,101 @@ export async function submitLesson(input: z.input<typeof LessonRef> & { answers:
   const rewards = await rewardsAfter(userId, tz, before);
   revalidatePath('/', 'layout');
   return { correct, total: qs.length, ...result, xp, ...rewards };
+}
+
+/* ---------------- Escrita livre (rubrica determinística) ---------------- */
+/** Versão do motor + rubricas: gravada em cada redação para permitir reavaliação futura. */
+const GRADER_VERSION = 'rubric-v1';
+
+const Writing = z.object({
+  trackId: z.string().max(32),
+  levelId: z.string().max(4),
+  taskId: z.string().max(64),
+  text: z.string().trim().min(1, 'Escreva sua resposta.').max(5000, 'Texto longo demais.'),
+});
+
+export async function submitWriting(input: z.input<typeof Writing>) {
+  const w = Writing.parse(input);
+  const { userId, db, tz } = await authed();
+  const track = getTrack(w.trackId);
+  const level = track?.levels.find((l) => l.id === w.levelId);
+  const task = level && writingTask(level, w.taskId);
+  if (!track || !level || !task) throw new Error('tarefa inválida');
+
+  const result = gradeText(w.text, task.rubric, task.prompt);
+  const today = toDay(new Date(), tz);
+  const before = await statsOf(userId, tz);
+  const { error } = await db.from('writing_submissions').insert({
+    user_id: userId,
+    track_id: track.id,
+    level_id: level.id,
+    task_id: task.id,
+    body: w.text,
+    score: result.score,
+    passed: result.passed,
+    feedback: result,
+    grader_version: GRADER_VERSION,
+  });
+  if (error) throw new Error('falha ao salvar a redação');
+  const xp = await awardXp(userId, lessonXp(Math.round(result.score / 10), 10).xp, 'lesson', today);
+  if (result.passed) {
+    await db
+      .from('stages')
+      .upsert(
+        { user_id: userId, track_id: track.id, level_id: level.id, skill: 'write', completed_on: today },
+        { onConflict: 'user_id,track_id,level_id,skill', ignoreDuplicates: true },
+      );
+  }
+  const rewards = await rewardsAfter(userId, tz, before);
+  revalidatePath('/', 'layout');
+  return { ...result, xp, modelAnswer: task.modelAnswer, ...rewards };
+}
+
+/* ---------------- Nivelamento (corrigido no servidor) ---------------- */
+const PlacementInput = z.object({
+  trackId: z.string().max(32),
+  seed: z.number().int().min(1).max(2 ** 31),
+  /** Índice escolhido por item; -1 = "não sei". */
+  answers: z.array(z.number().int().min(-1).max(4)),
+});
+
+export async function gradePlacement(input: z.input<typeof PlacementInput>) {
+  const p = PlacementInput.parse(input);
+  const { userId, db } = await authed();
+  const track = getTrack(p.trackId);
+  if (!track?.placement) throw new Error('trilha sem nivelamento');
+  const items = placementItems(track, p.seed);
+  if (p.answers.length !== items.length) throw new Error('respostas incompletas');
+
+  const marked = items.map((it, i) => ({ band: it.band, correct: p.answers[i] === it.answer }));
+  const order = track.levels.map((l) => l.id);
+  const placed = placeLevel(marked, order, track.placement.threshold);
+  await db.from('placement_results').insert({
+    user_id: userId,
+    track_id: track.id,
+    level_id: placed.level,
+    correct: placed.correct,
+    total: placed.total,
+    bands: placed.bands,
+  });
+  const names = Object.fromEntries(track.levels.map((l) => [l.id, l.name]));
+  return {
+    level: placed.level,
+    correct: placed.correct,
+    total: placed.total,
+    bands: placed.bands.map((b) => ({ ...b, name: names[b.id]! })),
+    // Revisão dos erros: o gabarito só é revelado depois de entregar a prova.
+    review: items
+      .map((it, i) => ({ it, chosen: p.answers[i]! }))
+      .filter(({ it, chosen }) => chosen !== it.answer)
+      .map(({ it, chosen }) => ({
+        q: it.q,
+        band: names[it.band]!,
+        chosen: chosen >= 0 ? it.options[chosen]! : null,
+        correct: it.options[it.answer]!,
+        explain: it.explain ?? '',
+      })),
+  };
 }
 
 /* ---------------- Flashcards ---------------- */

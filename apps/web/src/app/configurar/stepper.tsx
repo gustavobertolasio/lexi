@@ -1,18 +1,19 @@
 'use client';
 
-import { Button, Note, Over, Seal } from '@lexi/ui';
+import { Button, Note, Over, Seal, Track } from '@lexi/ui';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { saveGoal } from '@/app/actions/study';
+import { gradePlacement, saveGoal } from '@/app/actions/study';
 
-type Q = { q: string; options: string[]; answer: number };
+type PItem = { q: string; options: string[]; passage?: string };
+type PlacementResult = Awaited<ReturnType<typeof gradePlacement>>;
 type TrackOpt = {
   id: string;
   title: string;
   description: string;
   soon: boolean;
   levels: { id: string; name: string; cefr: string }[];
-  placement: Q[];
+  placement: { seed: number; minutes: number; items: PItem[] } | null;
 };
 type Goal = {
   purpose: string | null;
@@ -39,8 +40,8 @@ export function Stepper(props: {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [g, setG] = useState<Goal>(props.initial);
-  const [placement, setPlacement] = useState<{ i: number; ok: number } | null>(null);
-  const [placed, setPlaced] = useState<string | null>(null);
+  const [placement, setPlacement] = useState<{ i: number; answers: number[] } | null>(null);
+  const [placed, setPlaced] = useState<PlacementResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, start] = useTransition();
   const track = props.tracks.find((t) => t.id === g.trackId) ?? props.tracks[0]!;
@@ -99,35 +100,50 @@ export function Stepper(props: {
     </Button>
   );
 
-  if (step === 2 && placement) {
-    const q = track.placement[placement.i]!;
+  if (step === 2 && placement && track.placement) {
+    const items = track.placement.items;
+    const q = items[placement.i]!;
+    const answer = (choice: number) => {
+      const answers = [...placement.answers, choice];
+      if (answers.length < items.length) return setPlacement({ i: placement.i + 1, answers });
+      setError(null);
+      start(async () => {
+        try {
+          const r = await gradePlacement({ trackId: track.id, seed: track.placement!.seed, answers });
+          set({ levelId: r.level });
+          setPlacement(null);
+          setPlaced(r);
+          window.scrollTo(0, 0);
+        } catch {
+          setError('Não foi possível corrigir o nivelamento. Verifique sua conexão e tente de novo.');
+        }
+      });
+    };
     foot = null;
     body = (
       <>
-        <Over>
-          Nivelamento · {placement.i + 1} de {track.placement.length}
-        </Over>
-        <h1>{q.q}</h1>
-        <div className="opts">
+        <div className="row between">
+          <Over>
+            Nivelamento · {placement.i + 1} de {items.length}
+          </Over>
+          <span className="xs">{Math.round((100 * placement.i) / items.length)}%</span>
+        </div>
+        <Track value={(100 * placement.i) / items.length} label="Progresso do nivelamento" />
+        {q.passage && <blockquote className="passage">{q.passage}</blockquote>}
+        <h1 id="pq">{q.q}</h1>
+        <div className="opts" role="group" aria-labelledby="pq">
           {q.options.map((o, j) => (
-            <button
-              key={o}
-              type="button"
-              className="opt"
-              onClick={() => {
-                const ok = placement.ok + (j === q.answer ? 1 : 0);
-                if (placement.i + 1 < track.placement.length) return setPlacement({ i: placement.i + 1, ok });
-                const lv = track.levels[Math.min(track.levels.length - 1, Math.max(0, ok - 1))]!;
-                set({ levelId: lv.id });
-                setPlacement(null);
-                setPlaced(`${ok} de ${track.placement.length}`);
-              }}
-            >
+            <button key={o} type="button" className="opt" disabled={saving} onClick={() => answer(j)}>
               <span className="n">{'abcde'[j]}</span>
               {o}
             </button>
           ))}
         </div>
+        <Button variant="ghost" size="sm" disabled={saving} onClick={() => answer(-1)}>
+          Não sei: pular esta questão
+        </Button>
+        {saving && <p className="mu" aria-live="polite">Corrigindo…</p>}
+        {error && <Note tone="err">{error}</Note>}
       </>
     );
   } else if (step === 0) {
@@ -177,10 +193,41 @@ export function Stepper(props: {
           <div className="grow">
             <h1>{level.name}</h1>
             <p className="mu" style={{ marginTop: 6 }}>
-              Você acertou {placed}. Recomendamos começar no nível {level.name} ({level.cefr}).
+              Você acertou {placed.correct} de {placed.total}. Recomendamos começar no nível {level.name} ({level.cefr}).
             </p>
           </div>
         </div>
+        <div className="block stack-sm">
+          <span className="xs">Desempenho por nível (domínio a partir de 70%)</span>
+          {placed.bands.map((b) => (
+            <div key={b.id} className="item">
+              <span className="n">{b.id}</span>
+              <span className="grow">{b.name}</span>
+              <em>
+                {b.correct}/{b.total} {b.mastered ? '· dominado' : ''}
+              </em>
+            </div>
+          ))}
+          <p className="xs">O nível inicial é o primeiro bloco que você ainda não domina. Você pode ajustá-lo depois na Trilha.</p>
+        </div>
+        {placed.review.length > 0 && (
+          <details className="block">
+            <summary>Revisar os {placed.review.length} erros, com explicação</summary>
+            <ol className="review stack-sm">
+              {placed.review.map((r, k) => (
+                <li key={k}>
+                  <p>
+                    <b>{r.q}</b> <span className="xs">· {r.band}</span>
+                  </p>
+                  <p className="xs">
+                    Sua resposta: {r.chosen ?? 'não respondida'} · Certa: <b>{r.correct}</b>
+                  </p>
+                  <p className="mu">{r.explain}</p>
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
       </>
     ) : (
       <>
@@ -188,13 +235,16 @@ export function Stepper(props: {
           <Over>Nível</Over>
           <h1>Qual é o seu nível hoje?</h1>
         </div>
-        <p className="mu">Sem certeza? O teste de nivelamento leva cerca de 2 minutos.</p>
+        <p className="mu">
+          Sem certeza? Faça o teste de nivelamento: {track.placement?.items.length ?? 0} questões, cerca de {track.placement?.minutes ?? 15}{' '}
+          minutos. A correção é feita no servidor e mostra seu desempenho em cada nível.
+        </p>
         <div className="choices">
           {track.levels.map((l) => (
             <Choice key={l.id} n={l.cefr.split('–')[0]!} title={l.name} text={`Equivalente a ${l.cefr}`} pressed={g.levelId === l.id} onClick={() => set({ levelId: l.id })} />
           ))}
         </div>
-        <Button block onClick={() => setPlacement({ i: 0, ok: 0 })}>
+        <Button block disabled={!track.placement} onClick={() => setPlacement({ i: 0, answers: [] })}>
           Não sei, fazer o teste de nivelamento
         </Button>
       </>
