@@ -1,8 +1,8 @@
 import { getTrack } from '@lexi/content';
 import { expect, test } from '@playwright/test';
-import { onboard, placementAnswer, signUp, uniqueEmail } from './helpers';
+import { correctOption, onboard, placementAnswer, signUp, uniqueEmail } from './helpers';
 
-test('nivelamento de 40 questões: domina Starter e Foundation → começa no Higher', async ({ page }, info) => {
+test('nivelamento de 50 questões: domina Base, Starter e Foundation → começa no Higher', async ({ page }, info) => {
   test.setTimeout(120_000);
   const items = getTrack('toles')!.placement!.items;
   await signUp(page, uniqueEmail(`place-${info.project.name}`));
@@ -12,10 +12,10 @@ test('nivelamento de 40 questões: domina Starter e Foundation → começa no Hi
   await page.getByRole('button', { name: /fazer o teste de nivelamento/ }).click();
 
   for (let i = 0; i < items.length; i++) {
-    await expect(page.getByText(`Nivelamento · ${i + 1} de 40`)).toBeVisible();
+    await expect(page.getByText(`Nivelamento · ${i + 1} de 50`)).toBeVisible();
     const q = (await page.locator('#pq').textContent())!;
     const band = items.find((x) => x.q === q)!.band;
-    if (band === 'S' || band === 'F') {
+    if (band === 'B' || band === 'S' || band === 'F') {
       // Texto exato da opção (sem a letra a–e): "consult" não pode casar com "consulting".
       const right = placementAnswer(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       await page.locator('.opts .opt').filter({ hasText: new RegExp(`^[a-e]\\s*${right}$`) }).click();
@@ -24,7 +24,7 @@ test('nivelamento de 40 questões: domina Starter e Foundation → começa no Hi
 
   await expect(page.getByText('Resultado do nivelamento')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Higher' })).toBeVisible();
-  await expect(page.getByText('Você acertou 20 de 40')).toBeVisible();
+  await expect(page.getByText('Você acertou 30 de 50')).toBeVisible();
   await page.getByText(/Revisar os 20 erros/).click();
   await expect(page.locator('.review li')).toHaveCount(20);
 });
@@ -63,4 +63,27 @@ test('briefing do nível antes da trilha', async ({ page }, info) => {
   await expect(page).toHaveURL(/\/trilha\/[A-Z]/);
   await expect(page.getByText('O que você vai aprender')).toBeVisible();
   await expect(page.getByRole('link', { name: /Começar por/ })).toBeVisible();
+});
+
+test('nível Base: gramática em 12 lições; aprovar uma não fecha a etapa', async ({ page }, info) => {
+  await signUp(page, uniqueEmail(`base-${info.project.name}`));
+  await onboard(page);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+
+  await page.goto('/praticar/gram?nivel=B');
+  await expect(page.getByText(/Lição 1 de 12/)).toBeVisible();
+  for (let i = 0; i < 8; i++) {
+    const q = (await page.locator('#q-title').textContent())!;
+    const right = correctOption(q, 'B').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await page.locator('.opts .opt').filter({ hasText: new RegExp(`^[a-e]\\s*${right}$`) }).click();
+    await page.getByRole('button', { name: i < 7 ? 'Continuar' : 'Ver resultado' }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Lição aprovada.' })).toBeVisible();
+  const dialog = page.getByRole('dialog');
+  while (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('link', { name: /Próxima lição \(2 de 12\)/ }).click();
+  await expect(page.getByText(/Lição 2 de 12 · 1 aprovada/)).toBeVisible();
+
+  await page.goto('/trilha');
+  await expect(page.getByText('1/12 lições')).toBeVisible();
 });

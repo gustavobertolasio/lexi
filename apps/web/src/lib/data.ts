@@ -1,6 +1,6 @@
 import 'server-only';
-import { badges, getLevel, getTrack, skills, type Track } from '@lexi/content';
-import { dailyGoalXp, levelOf, preparation, streak, toDay, type Stats } from '@lexi/core';
+import { badges, getLevel, getTrack, lessonCount, skills, type SkillId, type Track } from '@lexi/content';
+import { dailyGoalXp, lessonXp, levelOf, preparation, streak, toDay, type Stats } from '@lexi/core';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { supabaseServer } from './supabase/server';
@@ -49,12 +49,13 @@ export const loadProgress = cache(async () => {
   const level = getLevel(track, profile.level_id);
   const today = toDay(new Date(), profile.timezone);
 
-  const [xp, stages, earned, results, cards] = await Promise.all([
+  const [xp, stages, earned, results, cards, writings] = await Promise.all([
     supabase.from('xp_events').select('amount, reason, day').eq('user_id', user.id),
     supabase.from('stages').select('level_id, skill, completed_on').eq('user_id', user.id).eq('track_id', track.id),
     supabase.from('user_badges').select('badge_id, earned_on').eq('user_id', user.id),
-    supabase.from('lesson_results').select('level_id, skill, correct, total').eq('user_id', user.id).eq('track_id', track.id),
+    supabase.from('lesson_results').select('level_id, skill, lesson, correct, total').eq('user_id', user.id).eq('track_id', track.id),
     supabase.from('srs_cards').select('card_index, due').eq('user_id', user.id).eq('track_id', track.id).eq('level_id', level.id),
+    supabase.from('writing_submissions').select('level_id, task_id').eq('user_id', user.id).eq('track_id', track.id).eq('passed', true),
   ]);
 
   const events = xp.data ?? [];
@@ -68,6 +69,21 @@ export const loadProgress = cache(async () => {
     const r = res.filter((x) => x.level_id === levelId && x.skill === skill);
     const t = r.reduce((s, x) => s + x.total, 0);
     return t ? Math.round((100 * r.reduce((s, x) => s + x.correct, 0)) / t) : null;
+  };
+  // Lições aprovadas por nível e habilidade (níveis com várias lições, como o Base).
+  const passedLessons = new Set(res.filter((x) => lessonXp(x.correct, x.total).passed).map((x) => `${x.level_id}:${x.skill}:${x.lesson}`));
+  const passedTasks = new Set((writings.data ?? []).map((w) => `${w.level_id}:${w.task_id}`));
+  const lessonDone = (levelId: string, skill: SkillId, lesson: number) => {
+    if (skill !== 'write') return passedLessons.has(`${levelId}:${skill}:${lesson}`);
+    const task = track.levels.find((l) => l.id === levelId)?.writing[lesson];
+    return !!task && passedTasks.has(`${levelId}:${task.id}`);
+  };
+  const lessons = (levelId: string, skill: SkillId) => {
+    const lvl = track.levels.find((l) => l.id === levelId)!;
+    const total = lessonCount(lvl, skill);
+    const done = Array.from({ length: total }, (_, i) => lessonDone(levelId, skill, i));
+    const next = done.findIndex((d) => !d);
+    return { total, done, passed: done.filter(Boolean).length, next: next === -1 ? 0 : next };
   };
   const seenCards = new Map((cards.data ?? []).map((c) => [c.card_index, c.due as string]));
 
@@ -93,6 +109,7 @@ export const loadProgress = cache(async () => {
     goalXp: dailyGoalXp(profile.minutes_per_day),
     isDone: (levelId: string, skill: string) => done.has(`${levelId}:${skill}`),
     accuracy,
+    lessons,
     preparation: preparation(done.size, track.levels.length, skills.length),
     earned: new Map((earned.data ?? []).map((b) => [b.badge_id, b.earned_on as string])),
     badges,

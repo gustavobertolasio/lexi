@@ -44,8 +44,8 @@ describe('calibração das tarefas de escrita', () => {
 describe('nivelamento', () => {
   const track = getTrack('toles')!;
 
-  it('tem 40 itens, 10 por nível', () => {
-    expect(track.placement!.items).toHaveLength(40);
+  it('tem 50 itens, 10 por nível (Base incluído)', () => {
+    expect(track.placement!.items).toHaveLength(50);
     for (const l of track.levels) expect(track.placement!.items.filter((i) => i.band === l.id)).toHaveLength(10);
   });
 

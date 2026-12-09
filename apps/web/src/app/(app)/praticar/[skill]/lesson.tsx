@@ -7,8 +7,9 @@ import { useState, useTransition } from 'react';
 import { gradeAnswer, submitLesson } from '@/app/actions/study';
 import { CelebrationQueue, rewardsToCelebrations, type Celebration } from '@/components/celebrate';
 import { speak } from '@/lib/speech';
+import { PartLabel, PartNext, type Part } from './part';
 
-type Ref = { trackId: string; levelId: string; skill: 'vocab' | 'gram' | 'read' | 'listen'; seed: number };
+type Ref = { trackId: string; levelId: string; skill: 'vocab' | 'gram' | 'read' | 'listen'; seed: number; lesson: number };
 type Result = Awaited<ReturnType<typeof submitLesson>>;
 
 export function Lesson(props: {
@@ -18,6 +19,7 @@ export function Lesson(props: {
   questions: { q: string; options: string[] }[];
   passage: string | null;
   listening: { text: string; lang: string } | null;
+  part: Part | null;
 }) {
   const router = useRouter();
   const { questions } = props;
@@ -79,15 +81,20 @@ export function Lesson(props: {
             <BigNumber value={pct} unit="%" />
             {result.passed && (
               <div className="stamp-in">
-                <Seal>Etapa cumprida</Seal>
+                <Seal>{props.part ? 'Lição aprovada' : 'Etapa cumprida'}</Seal>
               </div>
             )}
           </div>
-          <h2>{result.passed ? 'Etapa concluída.' : 'Quase lá.'}</h2>
+          <h2>{result.passed ? (props.part ? 'Lição aprovada.' : 'Etapa concluída.') : 'Quase lá.'}</h2>
           <p className="mu">
             {result.correct} de {result.total} acertos.{' '}
-            {result.passed ? 'A próxima etapa da trilha está liberada.' : 'Você precisa de 70% para concluir a etapa.'}
+            {result.passed
+              ? props.part
+                ? ''
+                : 'A próxima etapa da trilha está liberada.'
+              : `Você precisa de 70% para ${props.part ? 'aprovar a lição' : 'concluir a etapa'}.`}
           </p>
+          {props.part && <PartNext part={props.part} passed={result.passed} skill={props.ref_.skill} />}
           <Stats
             items={[
               { value: `+${result.xp}`, label: 'XP nesta lição' },
@@ -115,6 +122,7 @@ export function Lesson(props: {
         <Over>
           {props.skillName} · {props.levelName}
         </Over>
+        {props.part && <PartLabel part={props.part} />}
         {props.passage && <blockquote className="passage">{props.passage}</blockquote>}
         {props.listening && (
           <div className="row">

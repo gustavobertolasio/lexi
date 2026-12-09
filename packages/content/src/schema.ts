@@ -91,15 +91,29 @@ export const Briefing = z.object({
   tips: z.array(z.string()).min(2),
 });
 
+/** Texto de leitura ou de escuta com as suas questões. */
+export const Passage = z.object({
+  /** Título da lição (recomendado quando o nível tem várias). */
+  title: z.string().optional(),
+  text: z.string().min(10),
+  questions: z.array(Question).min(1),
+});
+
 export const Level = z.object({
   id: z.string().regex(/^[A-Z][A-Z0-9]*$/),
   name: z.string(),
   cefr: z.string(),
   briefing: Briefing,
   cards: z.array(Card).min(4),
-  grammar: z.array(Question).min(1),
-  reading: z.object({ text: z.string().min(20), questions: z.array(Question).min(1) }),
-  listening: z.object({ text: z.string().min(10), questions: z.array(Question).min(1) }),
+  /** Cards por lição de vocabulário. Sem isso, todos os cards formam uma lição só. */
+  cardsPerLesson: z.number().int().min(6).optional(),
+  /**
+   * Lições: um array simples é uma lição; um array de arrays (ou de textos) são várias.
+   * A etapa só conta como concluída quando todas as lições da habilidade forem aprovadas.
+   */
+  grammar: z.union([z.array(Question).min(1), z.array(z.array(Question).min(4)).min(2)]),
+  reading: z.union([Passage, z.array(Passage).min(2)]),
+  listening: z.union([Passage, z.array(Passage).min(2)]),
   writing: z.array(WritingTask).min(1),
 });
 
@@ -148,6 +162,7 @@ export const Track = z
   });
 
 export type Question = z.infer<typeof Question>;
+export type Passage = z.infer<typeof Passage>;
 export type Card = z.infer<typeof Card>;
 export type Level = z.infer<typeof Level>;
 export type Track = z.infer<typeof Track>;

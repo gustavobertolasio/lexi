@@ -48,6 +48,8 @@ export default async function Page() {
                 )}
                 {skills.map((s, k) => {
                   const done = p.isDone(L.id, s.id);
+                  const ls = p.lessons(L.id, s.id);
+                  const count = ls.total > 1 ? `${ls.passed}/${ls.total} lições` : null;
                   const cur = !done && i === li && skills.slice(0, k).every((x) => p.isDone(L.id, x.id));
                   if (locked)
                     return (
@@ -61,7 +63,7 @@ export default async function Page() {
                     <Link key={s.id} href={`/praticar/${s.id}?nivel=${L.id}`} className={itemClass(done ? 'done' : cur ? 'cur' : undefined)}>
                       <span className="n">§ {k + 1}</span>
                       {s.name}
-                      <em>{done ? 'Concluída · refazer' : cur ? 'Iniciar →' : 'Disponível'}</em>
+                      <em>{done ? 'Concluída · refazer' : count ? (cur ? `${count} · continuar →` : count) : cur ? 'Iniciar →' : 'Disponível'}</em>
                     </Link>
                   );
                 })}

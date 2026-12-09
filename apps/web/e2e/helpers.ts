@@ -1,4 +1,4 @@
-import { getTrack } from '@lexi/content';
+import { getTrack, lessonCount, lessonQuestions } from '@lexi/content';
 import { expect, type Page } from '@playwright/test';
 
 export const PASSWORD = 'SenhaE2E-2026';
@@ -28,11 +28,13 @@ export async function onboard(page: Page) {
 }
 
 /** Resposta certa a partir do conteúdo (o teste conhece o gabarito; o navegador não). */
-export function correctOption(question: string): string {
-  const level = getTrack('toles')!.levels.find((l) => l.id === 'F')!;
+export function correctOption(question: string, levelId = 'F'): string {
+  const level = getTrack('toles')!.levels.find((l) => l.id === levelId)!;
   const term = question.match(/“(.+)”/)?.[1];
   if (term) return level.cards.find((c) => c.term === term)!.meaning;
-  const all = [...level.grammar, ...level.reading.questions, ...level.listening.questions];
+  const all = (['gram', 'read', 'listen'] as const).flatMap((sk) =>
+    Array.from({ length: lessonCount(level, sk) }, (_, i) => lessonQuestions(level, sk, 1, i)).flat(),
+  );
   const q = all.find((x) => x.q === question)!;
   return q.options[q.answer]!;
 }

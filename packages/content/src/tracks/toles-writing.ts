@@ -219,6 +219,453 @@ export const tolesWriting: Record<'S' | 'F' | 'H' | 'A', WritingTask[]> = {
         },
       ],
     },
+    {
+      id: 's-confirm-meeting-email',
+      kind: 'email',
+      title: 'E-mail confirmando reunião com o solicitor',
+      prompt:
+        'Your solicitor, Ms Clarke, has offered you a meeting on Thursday 14 March at 10 am to discuss your employment contract. Write an email to confirm the meeting. Thank her, confirm the day and time, and say which document you will bring.',
+      guidance: [
+        'Escreva de 40 a 90 palavras.',
+        'Use saudação (Dear Ms Clarke) e despedida (Kind regards).',
+        'Confirme o dia e o horário exatamente como no enunciado (Thursday 14 March, 10 am).',
+        'Diga qual documento você vai levar (por exemplo, o contrato de trabalho). Atenção: "bring" = trazer/levar até alguém.',
+      ],
+      rubric: {
+        minWords: 40,
+        maxWords: 90,
+        passScore: 60,
+        formal: true,
+        criteria: [
+          {
+            id: 'format', label: 'Saudação e despedida', weight: 1, need: 2,
+            met: 'O e-mail tem saudação e despedida adequadas.',
+            missed: 'Comece com "Dear Ms Clarke," e termine com "Kind regards" ou "Yours sincerely".',
+            concepts: [
+              { id: 'greet', label: 'saudação (Dear…)', any: ['dear', 'hello', 'good morning'] },
+              { id: 'close', label: 'despedida (Kind regards…)', any: ['regards', 'sincerely', 'best wishes'] },
+            ],
+          },
+          {
+            id: 'confirm', label: 'Confirmação da reunião', weight: 2, need: 1,
+            met: 'Você confirmou a reunião.',
+            missed: 'Diga claramente que confirma: "I am writing to confirm our meeting…".',
+            concepts: [{ id: 'confirm', label: 'confirmação (confirm / I will be there)', any: ['confirm', 'i will be there', 'i will come', 'see you on', 'that is fine', 'is perfect for me'] }],
+          },
+          {
+            id: 'when', label: 'Data e horário', weight: 2, need: 2,
+            met: 'Você repetiu o dia e o horário da reunião.',
+            missed: 'Repita a data e o horário para evitar mal-entendidos: "Thursday 14 March at 10 am".',
+            concepts: [
+              { id: 'day', label: 'o dia (Thursday 14 March)', any: ['thursday', '14 march', '14th march', 'march 14', 'fourteenth'] },
+              { id: 'time', label: 'o horário (10 am)', any: ['10 am', '10am', '10 a m', '10 00', 'ten o clock', '10 o clock', 'ten am', 'ten in the morning'] },
+            ],
+          },
+          {
+            id: 'doc', label: 'Documento que vai levar', weight: 2, need: 1,
+            met: 'Você indicou o documento que vai levar.',
+            missed: 'Diga qual documento vai levar: "I will bring my employment contract".',
+            concepts: [{ id: 'bring', label: 'documento nomeado (contract, payslips…)', any: ['contract', 'payslip', 'pay slip', 'wage slip', 'p45', 'p60', 'dismissal letter', 'letter from', 'job offer', 'passport'] }],
+          },
+          {
+            id: 'thanks', label: 'Agradecimento', weight: 1, need: 1,
+            met: 'Você agradeceu.',
+            missed: 'Agradeça a oferta da reunião: "Thank you for your email".',
+            concepts: [{ id: 'thank', label: 'agradecimento', any: ['thank', 'thanks', 'grateful'] }],
+          },
+        ],
+      },
+      modelAnswer:
+        'Dear Ms Clarke,\n\nThank you for your email. I am writing to confirm our meeting on Thursday 14 March at 10 am at your office.\n\nI will bring a copy of my employment contract and my last three payslips, so we can discuss them together.\n\nKind regards,\nMariana Costa',
+      calibration: [
+        {
+          label: 'excelente',
+          text: 'Dear Ms Clarke,\n\nThank you for your email. I am writing to confirm our meeting on Thursday 14 March at 10 am at your office.\n\nI will bring a copy of my employment contract and my last three payslips, so we can discuss them together.\n\nKind regards,\nMariana Costa',
+          expect: [90, 100],
+          why: 'É o modelo: confirma, repete data e hora, nomeia o documento e agradece.',
+        },
+        {
+          label: 'fraca',
+          text: 'Hello Ms Clarke. Yes, I confirm I can go to the meeting with you. It is good for me. I am happy because I need help with my job and my boss is not nice to me at work. I hope you can help me with this problem. See you soon. Regards, Mariana.',
+          expect: [25, 50],
+          why: 'Tem forma e confirma, mas não repete data/hora, não nomeia documento e não agradece.',
+        },
+        {
+          label: 'boa',
+          text: 'Dear Ms Clarke,\n\nMany thanks for offering me a meeting. Thursday 14 March at 10 o\'clock is perfect for me, and I will be there on time.\n\nI will take my employment contract and the letter from my manager with me, because I want to ask you some questions about them.\n\nYours sincerely,\nMariana Costa',
+          expect: [80, 100],
+          why: 'Escrita diferente do modelo (is perfect for me, 10 o\'clock, take… with me) e cumpre todos os critérios.',
+        },
+        {
+          label: 'truque',
+          text: 'Dear Ms Clarke, I will bring the documents. I have many documents at home and I will bring them all to your office one day soon, maybe next month if possible for you. Please tell me what you need. Kind regards, Mariana.',
+          expect: [10, 40],
+          why: '"Documents" genérico não nomeia o documento; não confirma nem repete data e hora.',
+        },
+        {
+          label: 'fora do tema',
+          text: 'Dear Paulo, the weather is very cold today and I want to visit my family in the countryside next month. We will cook a big lunch and play football in the garden. Best wishes, Ana.',
+          expect: [0, 20],
+          why: 'Texto pessoal sem relação com a reunião.',
+        },
+      ],
+    },
+    {
+      id: 's-request-documents-email',
+      kind: 'email',
+      title: 'E-mail pedindo documentos ao cliente',
+      prompt:
+        'You are a trainee at a law firm. Your client, Mr Evans, is buying a house. Write an email to Mr Evans. Ask him to send a copy of his passport and his last three bank statements. Say that you need them by Friday 21 June, and explain why (the firm must check his identity).',
+      guidance: [
+        'Escreva de 40 a 90 palavras.',
+        'Use saudação (Dear Mr Evans) e despedida (Kind regards).',
+        'Nomeie os dois documentos: passport e bank statements.',
+        'Dê o prazo com "by" (by Friday 21 June) e explique o motivo com "because" ou "so that".',
+        'Use "Could you please…?" para um pedido educado. Evite "I need that you send" (estrutura do português).',
+      ],
+      rubric: {
+        minWords: 40,
+        maxWords: 90,
+        passScore: 60,
+        formal: true,
+        criteria: [
+          {
+            id: 'format', label: 'Saudação e despedida', weight: 1, need: 2,
+            met: 'O e-mail tem saudação e despedida adequadas.',
+            missed: 'Comece com "Dear Mr Evans," e termine com "Kind regards".',
+            concepts: [
+              { id: 'greet', label: 'saudação (Dear…)', any: ['dear', 'hello', 'good morning'] },
+              { id: 'close', label: 'despedida (Kind regards…)', any: ['regards', 'sincerely', 'best wishes'] },
+            ],
+          },
+          {
+            id: 'docs', label: 'Documentos pedidos', weight: 3, need: 2,
+            met: 'Você nomeou os dois documentos.',
+            missed: 'Peça os dois documentos pelo nome: "a copy of your passport" e "your last three bank statements".',
+            concepts: [
+              { id: 'passport', label: 'passaporte', any: ['passport'] },
+              { id: 'bank', label: 'extratos bancários', any: ['bank statement', 'statements'] },
+            ],
+          },
+          {
+            id: 'request', label: 'Pedido educado', weight: 1, need: 1,
+            met: 'Você fez o pedido de forma educada.',
+            missed: 'Faça o pedido com "Could you please send…" ou "Please send…".',
+            concepts: [{ id: 'please', label: 'please / could you', any: ['please', 'could you', 'would you', 'can you'] }],
+          },
+          {
+            id: 'deadline', label: 'Prazo', weight: 2, need: 1,
+            met: 'Você indicou o prazo.',
+            missed: 'Diga até quando precisa dos documentos: "by Friday 21 June".',
+            concepts: [{ id: 'by', label: 'prazo (by Friday 21 June)', any: ['friday', '21 june', '21st june', 'june 21'] }],
+          },
+          {
+            id: 'reason', label: 'Motivo', weight: 1, need: 1,
+            met: 'Você explicou o motivo do pedido.',
+            missed: 'Explique por quê: "because we must check your identity".',
+            concepts: [{ id: 'id', label: 'verificação de identidade', any: ['identity', 'check who you are', 'verify who you are', 'identification', 'money laundering'] }],
+          },
+        ],
+      },
+      modelAnswer:
+        'Dear Mr Evans,\n\nThank you for choosing our firm for the purchase of your new house.\n\nCould you please send us a copy of your passport and your last three bank statements? We need them because we must check your identity before the sale.\n\nPlease send the documents by Friday 21 June.\n\nKind regards,\nLucas Ferreira\nTrainee Solicitor',
+      calibration: [
+        {
+          label: 'excelente',
+          text: 'Dear Mr Evans,\n\nThank you for choosing our firm for the purchase of your new house.\n\nCould you please send us a copy of your passport and your last three bank statements? We need them because we must check your identity before the sale.\n\nPlease send the documents by Friday 21 June.\n\nKind regards,\nLucas Ferreira\nTrainee Solicitor',
+          expect: [90, 100],
+          why: 'É o modelo: documentos, pedido educado, prazo e motivo.',
+        },
+        {
+          label: 'fraca',
+          text: 'Hello Mr Evans. We are working on your house purchase and everything is going well at the moment. Please send us your documents soon, because it is important for the process and we want to finish everything quickly for you. Thank you very much, Lucas.',
+          expect: [10, 35],
+          why: 'Não nomeia os documentos, não dá prazo nem motivo.',
+        },
+        {
+          label: 'boa',
+          text: 'Dear Mr Evans,\n\nWe are now working on the purchase of your house. Before we continue, the firm has to verify your identity. Would you send us a copy of your passport and your bank statements for the last three months, please?\n\nWe need these documents by 21 June at the latest.\n\nThank you for your help.\n\nKind regards,\nLucas Ferreira',
+          expect: [80, 100],
+          why: 'Escrita diferente do modelo (Would you…, please; by 21 June at the latest) e cumpre todos os critérios.',
+        },
+        {
+          label: 'fora do tema',
+          text: 'Dear Sir, I want to book a table for four people at your restaurant on Saturday night. We would like a table near the window. Best wishes, Lucas.',
+          expect: [0, 20],
+          why: 'Reserva de restaurante, sem relação com a tarefa.',
+        },
+      ],
+    },
+    {
+      id: 's-apology-delay-email',
+      kind: 'email',
+      title: 'E-mail pedindo desculpas por um atraso',
+      prompt:
+        'You promised to send a client, Mrs Patel, a draft of her will on Monday. You could not send it because a colleague was ill. Write an email to Mrs Patel. Apologise for the delay, give the reason, and say when you will send the draft.',
+      guidance: [
+        'Escreva de 40 a 90 palavras.',
+        'Peça desculpas com "I am sorry" ou "I apologise for the delay".',
+        'Dê o motivo em uma frase simples no passado (My colleague was ill).',
+        'Diga uma nova data concreta: "I will send the draft on Wednesday".',
+        'Cuidado: "will" aqui é o testamento (a will) — o documento que você vai enviar.',
+      ],
+      rubric: {
+        minWords: 40,
+        maxWords: 90,
+        passScore: 60,
+        formal: true,
+        criteria: [
+          {
+            id: 'format', label: 'Saudação e despedida', weight: 1, need: 2,
+            met: 'O e-mail tem saudação e despedida adequadas.',
+            missed: 'Comece com "Dear Mrs Patel," e termine com "Kind regards".',
+            concepts: [
+              { id: 'greet', label: 'saudação (Dear…)', any: ['dear', 'hello', 'good morning'] },
+              { id: 'close', label: 'despedida (Kind regards…)', any: ['regards', 'sincerely', 'best wishes'] },
+            ],
+          },
+          {
+            id: 'sorry', label: 'Pedido de desculpas', weight: 2, need: 1,
+            met: 'Você pediu desculpas.',
+            missed: 'Peça desculpas claramente: "I am sorry for the delay" / "I apologise".',
+            concepts: [{ id: 'apology', label: 'desculpas (sorry / apologise)', any: ['sorry', 'apologise', 'apologize', 'apologies'] }],
+          },
+          {
+            id: 'reason', label: 'Motivo do atraso', weight: 1, need: 1,
+            met: 'Você explicou o motivo do atraso.',
+            missed: 'Explique o motivo: "my colleague was ill".',
+            concepts: [{ id: 'ill', label: 'colega doente', any: ['ill', 'sick', 'unwell', 'illness', 'off work', 'in hospital'] }],
+          },
+          {
+            id: 'draft', label: 'O documento', weight: 1, need: 1,
+            met: 'Você nomeou o documento (o rascunho do testamento).',
+            missed: 'Diga de qual documento se trata: "the draft of your will".',
+            concepts: [{ id: 'will', label: 'rascunho do testamento', any: ['draft', 'your will', 'the will'] }],
+          },
+          {
+            id: 'when', label: 'Nova data', weight: 2, need: 2,
+            met: 'Você prometeu o envio e deu uma nova data.',
+            missed: 'Prometa o envio e dê uma nova data concreta: "I will send it on Wednesday". Mencionar só a segunda-feira (a data perdida) não conta.',
+            concepts: [
+              { id: 'promise', label: 'promessa de envio (I will send…)', any: ['will send', 'will email', 'will receive', 'will have', 'will post', 'will be ready', 'is ready', 'can send'] },
+              {
+                id: 'date', label: 'nova data concreta (on Wednesday, tomorrow…)',
+                any: ['on|by|before|until tuesday|wednesday|thursday|friday', 'tomorrow', 'by the end of', 'end of the week', 'next tuesday|wednesday|thursday|friday', 'within * days', 'on|by * march|april|may|june|july'],
+              },
+            ],
+          },
+        ],
+      },
+      modelAnswer:
+        'Dear Mrs Patel,\n\nI am sorry that I did not send you the draft of your will on Monday as I promised. Unfortunately, my colleague was ill last week and we could not finish it.\n\nI will send you the draft on Wednesday afternoon. I apologise again for the delay.\n\nKind regards,\nBeatriz Rocha',
+      calibration: [
+        {
+          label: 'excelente',
+          text: 'Dear Mrs Patel,\n\nI am sorry that I did not send you the draft of your will on Monday as I promised. Unfortunately, my colleague was ill last week and we could not finish it.\n\nI will send you the draft on Wednesday afternoon. I apologise again for the delay.\n\nKind regards,\nBeatriz Rocha',
+          expect: [90, 100],
+          why: 'É o modelo: desculpas, motivo, documento e nova data.',
+        },
+        {
+          label: 'fraca',
+          text: 'Hello Mrs Patel. There is a problem with our work this week and it is not ready now. We are working hard on it and you can call me if you have questions. Regards, Beatriz.',
+          expect: [10, 30],
+          why: 'Não pede desculpas, não dá motivo, não nomeia o documento nem nova data.',
+        },
+        {
+          label: 'boa',
+          text: 'Dear Mrs Patel,\n\nPlease accept my apologies. I promised to send you the draft of your will on Monday, but my colleague was sick and could not work on it.\n\nThe draft will be ready tomorrow and I will email it to you by Thursday morning at the latest.\n\nKind regards,\nBeatriz Rocha',
+          expect: [80, 100],
+          why: 'Escrita diferente do modelo (apologies, sick, by Thursday) e cumpre todos os critérios.',
+        },
+        {
+          label: 'truque',
+          text: 'Dear Mrs Patel, I am sorry about the draft of your will. My colleague told me about it on Monday. We are very busy at the office this month with many clients and many documents. Kind regards, Beatriz.',
+          expect: [25, 55],
+          why: 'Pede desculpas e nomeia o documento, mas "colleague" e "Monday" sozinhos não são motivo nem nova data.',
+        },
+        {
+          label: 'fora do tema',
+          text: 'Dear John, happy birthday! I hope you have a wonderful day with your family and friends. I bought you a small present and I will give it to you at the party. Best wishes, Bia.',
+          expect: [0, 20],
+          why: 'Mensagem de aniversário sem relação com a tarefa.',
+        },
+      ],
+    },
+    {
+      id: 's-tenant-notice-letter',
+      kind: 'letter',
+      title: 'Aviso simples ao inquilino',
+      prompt:
+        'You work for a letting agency. The landlord needs to repair the boiler in a flat. Write a short letter to the tenant, Mr Brown. Tell him that an engineer will visit the flat on Tuesday 9 April between 9 am and 12 pm, explain why, and ask him to contact you if this time is not convenient.',
+      guidance: [
+        'Escreva de 40 a 90 palavras.',
+        'Carta formal: "Dear Mr Brown," e "Yours sincerely".',
+        'Diga o dia e o intervalo de horário da visita (Tuesday 9 April, 9 am–12 pm).',
+        'Explique o motivo: o conserto do aquecedor (boiler).',
+        'Peça que ele entre em contato se o horário não for conveniente. Atenção: "tenant" = inquilino; "landlord" = proprietário.',
+      ],
+      rubric: {
+        minWords: 40,
+        maxWords: 90,
+        passScore: 60,
+        formal: true,
+        criteria: [
+          {
+            id: 'format', label: 'Abertura e fechamento formais', weight: 1, need: 2,
+            met: 'A carta tem abertura e fechamento adequados.',
+            missed: 'Comece com "Dear Mr Brown," e termine com "Yours sincerely".',
+            concepts: [
+              { id: 'greet', label: 'abertura (Dear…)', any: ['dear'] },
+              { id: 'close', label: 'fechamento (Yours sincerely…)', any: ['sincerely', 'regards', 'yours faithfully'] },
+            ],
+          },
+          {
+            id: 'visit', label: 'Visita e data', weight: 2, need: 2,
+            met: 'Você informou a visita e quando ela vai acontecer.',
+            missed: 'Diga que um técnico vai visitar o imóvel e quando: "on Tuesday 9 April between 9 am and 12 pm".',
+            concepts: [
+              { id: 'who', label: 'visita do técnico', any: ['engineer', 'technician', 'visit', 'come to'] },
+              { id: 'day', label: 'o dia (Tuesday 9 April)', any: ['tuesday', '9 april', '9th april', 'april 9'] },
+            ],
+          },
+          {
+            id: 'time', label: 'Horário', weight: 1, need: 1,
+            met: 'Você deu o intervalo de horário.',
+            missed: 'Diga o intervalo: "between 9 am and 12 pm".',
+            concepts: [{ id: 'slot', label: 'horário (9 am–12 pm)', any: ['9 am', '9am', 'nine am', '9 00', '12 pm', '12pm', 'between 9', 'between nine', 'midday', 'noon'] }],
+          },
+          {
+            id: 'reason', label: 'Motivo', weight: 1, need: 1,
+            met: 'Você explicou o motivo da visita.',
+            missed: 'Explique o motivo: "to repair the boiler".',
+            concepts: [{ id: 'boiler', label: 'conserto do aquecedor (boiler)', any: ['boiler', 'heating', 'hot water', 'water heater'] }],
+          },
+          {
+            id: 'contact', label: 'Pedido de contato', weight: 2, need: 1,
+            met: 'Você pediu que o inquilino entre em contato se precisar.',
+            missed: 'Peça contato se o horário não servir: "Please contact us if this time is not convenient".',
+            concepts: [{ id: 'call', label: 'pedido de contato', any: ['contact', 'call us', 'call me', 'let us know', 'let me know', 'phone', 'email us', 'email me'] }],
+          },
+        ],
+      },
+      modelAnswer:
+        'Dear Mr Brown,\n\nThe landlord needs to repair the boiler in your flat. An engineer will visit the flat on Tuesday 9 April between 9 am and 12 pm.\n\nIf this time is not convenient for you, please contact our office before Friday and we will arrange another day.\n\nThank you for your help.\n\nYours sincerely,\nCarla Mendes\nCity Lettings',
+      calibration: [
+        {
+          label: 'excelente',
+          text: 'Dear Mr Brown,\n\nThe landlord needs to repair the boiler in your flat. An engineer will visit the flat on Tuesday 9 April between 9 am and 12 pm.\n\nIf this time is not convenient for you, please contact our office before Friday and we will arrange another day.\n\nThank you for your help.\n\nYours sincerely,\nCarla Mendes\nCity Lettings',
+          expect: [90, 100],
+          why: 'É o modelo: visita, data, horário, motivo e pedido de contato.',
+        },
+        {
+          label: 'fraca',
+          text: 'Dear Mr Brown, we want to tell you that something in your flat is not good and somebody must look at it soon. We hope you are well and happy in the flat. Yours sincerely, Carla.',
+          expect: [10, 30],
+          why: 'Forma correta, mas sem data, horário, motivo concreto nem pedido de contato.',
+        },
+        {
+          label: 'boa',
+          text: 'Dear Mr Brown,\n\nI am writing to inform you that there is a problem with the heating in your flat, so the landlord has arranged a repair. A technician will come to the flat on Tuesday 9 April between 9 am and midday.\n\nIf you are not free at that time, please let us know and we will find a new date.\n\nYours sincerely,\nCarla Mendes',
+          expect: [80, 100],
+          why: 'Escrita diferente do modelo (heating, technician, midday, let us know) e cumpre todos os critérios.',
+        },
+        {
+          label: 'fora do tema',
+          text: 'Dear Sir, I would like to apply for the job of shop assistant. I have two years of experience and I speak English and Spanish. Yours faithfully, Carla.',
+          expect: [0, 20],
+          why: 'Carta de candidatura a emprego, sem relação com a tarefa.',
+        },
+      ],
+    },
+    {
+      id: 's-introduce-new-client-email',
+      kind: 'email',
+      title: 'E-mail de apresentação a um novo cliente',
+      prompt:
+        'You are a paralegal and you will work on a new client\'s case. Write an email to the new client, Ms Green. Introduce yourself (name and job), say that you will help her solicitor, Mr Hall, with her case, and give her your phone number so she can contact you.',
+      guidance: [
+        'Escreva de 40 a 90 palavras.',
+        'Use "Dear Ms Green," e "Kind regards".',
+        'Apresente-se: nome e cargo (I am a paralegal at…).',
+        'Diga que vai ajudar o solicitor, Mr Hall, no caso dela.',
+        'Dê um telefone de contato. Lembre: em inglês britânico, "solicitor" é o advogado que atende o cliente; "barrister" atua no tribunal.',
+      ],
+      rubric: {
+        minWords: 40,
+        maxWords: 90,
+        passScore: 60,
+        formal: true,
+        criteria: [
+          {
+            id: 'format', label: 'Saudação e despedida', weight: 1, need: 2,
+            met: 'O e-mail tem saudação e despedida adequadas.',
+            missed: 'Comece com "Dear Ms Green," e termine com "Kind regards".',
+            concepts: [
+              { id: 'greet', label: 'saudação (Dear…)', any: ['dear', 'hello', 'good morning'] },
+              { id: 'close', label: 'despedida (Kind regards…)', any: ['regards', 'sincerely', 'best wishes'] },
+            ],
+          },
+          {
+            id: 'who', label: 'Apresentação (nome e cargo)', weight: 2, need: 2,
+            met: 'Você disse seu nome e seu cargo.',
+            missed: 'Apresente-se com nome e cargo: "My name is… and I am a paralegal at…".',
+            concepts: [
+              { id: 'name', label: 'nome (My name is…)', any: ['my name is', 'i am', 'i m', 'this is'] },
+              { id: 'job', label: 'cargo (paralegal)', any: ['paralegal', 'legal assistant', 'trainee'] },
+            ],
+          },
+          {
+            id: 'role', label: 'Papel no caso', weight: 2, need: 2,
+            met: 'Você explicou que vai ajudar o solicitor no caso.',
+            missed: 'Diga que vai ajudar Mr Hall, o solicitor, com o caso dela.',
+            concepts: [
+              { id: 'sol', label: 'o solicitor (Mr Hall)', any: ['mr hall', 'solicitor'] },
+              { id: 'help', label: 'ajudar no caso (help / assist / work with)', any: ['help', 'assist', 'support', 'work with', 'work on', 'working with', 'working on'] },
+            ],
+          },
+          {
+            id: 'contact', label: 'Telefone', weight: 2, need: 1,
+            met: 'Você deu seu telefone para contato.',
+            missed: 'Dê seu telefone: "You can call me on 020 7946 0123". "Write to me" não basta: a tarefa pede o número.',
+            concepts: [{ id: 'phone', label: 'telefone (call me on… / my number is…)', any: ['phone', 'telephone', 'mobile', 'call me', 'ring me', 'my number', 'phone number'] }],
+          },
+        ],
+      },
+      modelAnswer:
+        'Dear Ms Green,\n\nMy name is Rafael Nunes and I am a paralegal at Hall & Co. I will help your solicitor, Mr Hall, with your case.\n\nIf you have any questions or need to send us documents, you can call me on 020 7946 0123, from Monday to Friday.\n\nI look forward to working with you.\n\nKind regards,\nRafael Nunes',
+      calibration: [
+        {
+          label: 'excelente',
+          text: 'Dear Ms Green,\n\nMy name is Rafael Nunes and I am a paralegal at Hall & Co. I will help your solicitor, Mr Hall, with your case.\n\nIf you have any questions or need to send us documents, you can call me on 020 7946 0123, from Monday to Friday.\n\nI look forward to working with you.\n\nKind regards,\nRafael Nunes',
+          expect: [90, 100],
+          why: 'É o modelo: nome, cargo, papel no caso e telefone.',
+        },
+        {
+          label: 'fraca',
+          text: 'Hello Ms Green. My name is Rafael. I am very happy to know you and I hope everything is good for you. Write to me if you want something. Best wishes, Rafael.',
+          expect: [10, 35],
+          why: 'Só apresenta o nome: não diz o cargo, não menciona o solicitor nem dá telefone.',
+        },
+        {
+          label: 'boa',
+          text: 'Dear Ms Green,\n\nLet me introduce myself. I am Rafael Nunes, a paralegal in the family law team. Mr Hall, your solicitor, asked me to assist him with your divorce.\n\nIf you need anything, my mobile number is 07700 900123. I am in the office every day from 9 am to 5 pm.\n\nKind regards,\nRafael Nunes',
+          expect: [80, 100],
+          why: 'Escrita diferente do modelo (assist him, my mobile number is…) e cumpre todos os critérios.',
+        },
+        {
+          label: 'truque',
+          text: 'Dear Ms Green, my name is Rafael Nunes and I am a paralegal. Your case is very interesting and the case file is on my desk. Mr Hall is your solicitor. Please write to me if you have questions about the case. Kind regards, Rafael.',
+          expect: [35, 65],
+          why: 'Repete "case" e cita Mr Hall, mas não diz que vai ajudá-lo nem dá telefone: o papel no caso fica pela metade.',
+        },
+        {
+          label: 'fora do tema',
+          text: 'Dear team, the office party will be on Friday at 7 pm. Please bring some food and drinks. We will play music and dance. Best wishes, Rafael.',
+          expect: [0, 20],
+          why: 'Convite de festa, sem relação com a tarefa.',
+        },
+      ],
+    },
   ],
 
   F: [

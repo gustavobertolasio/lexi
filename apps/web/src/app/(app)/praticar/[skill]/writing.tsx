@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { submitWriting } from '@/app/actions/study';
 import { CelebrationQueue, rewardsToCelebrations, type Celebration } from '@/components/celebrate';
+import { PartLabel, PartNext, type Part } from './part';
 
 type Result = Awaited<ReturnType<typeof submitWriting>>;
 const words = (t: string) => (t.trim().match(/[A-Za-zÀ-ÿ0-9]+(?:['’-][A-Za-zÀ-ÿ0-9]+)*/g) ?? []).length;
@@ -18,6 +19,7 @@ export function Writing(props: {
   guidance: string[];
   minWords: number;
   maxWords: number;
+  part: Part | null;
 }) {
   const router = useRouter();
   const [text, setText] = useState('');
@@ -62,12 +64,13 @@ export function Writing(props: {
             <BigNumber value={result.score} unit="/100" />
             {result.passed && (
               <div className="stamp-in">
-                <Seal>Etapa cumprida</Seal>
+                <Seal>{props.part ? 'Lição aprovada' : 'Etapa cumprida'}</Seal>
               </div>
             )}
           </div>
           <h2>{result.passed ? 'Texto aprovado.' : 'Ainda não.'}</h2>
           <p className="mu">{result.summary}</p>
+          {props.part && <PartNext part={props.part} passed={result.passed} skill="write" />}
           {result.confidence === 'baixa' && (
             <Note tone="warn">
               Correção automática com baixa confiança: sua nota está perto do corte ou o texto fugiu do tamanho pedido. Compare com o modelo
@@ -140,6 +143,7 @@ export function Writing(props: {
         <Over>
           Escrita · {props.levelName} · {props.title}
         </Over>
+        {props.part && <PartLabel part={props.part} />}
         <blockquote className="passage" lang="en">
           {props.prompt}
         </blockquote>

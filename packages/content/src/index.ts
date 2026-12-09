@@ -1,5 +1,5 @@
 import type { BadgeDef } from '@lexi/core';
-import { type Level, type ObjectiveSkill, type PlacementItem, type Question, type SkillId, type Track, type WritingTask } from './schema';
+import { type Level, type ObjectiveSkill, type Passage, type PlacementItem, type Question, type SkillId, type Track, type WritingTask } from './schema';
 import { toles } from './tracks/toles';
 
 export * from './schema';
@@ -46,14 +46,43 @@ export const getTrack = (id: string) => tracks.find((t) => t.id === id && t.stat
 export const getLevel = (track: Track, id: string | null | undefined): Level =>
   track.levels.find((l) => l.id === id) ?? track.levels[0]!;
 
+const grammarLessons = (l: Level): Question[][] =>
+  Array.isArray(l.grammar[0]) ? (l.grammar as Question[][]) : [l.grammar as Question[]];
+const passages = (l: Level, skill: 'read' | 'listen'): Passage[] => {
+  const x = skill === 'read' ? l.reading : l.listening;
+  return Array.isArray(x) ? x : [x];
+};
+const cardLessons = (l: Level) => {
+  const size = l.cardsPerLesson ?? l.cards.length;
+  return Array.from({ length: Math.ceil(l.cards.length / size) }, (_, i) => l.cards.slice(i * size, (i + 1) * size));
+};
+
+/** Quantas lições a habilidade tem no nível (escrita: uma por tarefa). */
+export function lessonCount(level: Level, skill: SkillId): number {
+  if (skill === 'write') return level.writing.length;
+  if (skill === 'gram') return grammarLessons(level).length;
+  if (skill === 'vocab') return cardLessons(level).length;
+  return passages(level, skill).length;
+}
+
+/** Título da lição, quando houver. */
+export function lessonTitle(level: Level, skill: SkillId, lesson: number): string | null {
+  if (skill === 'write') return level.writing[lesson]?.title ?? null;
+  if (skill === 'read' || skill === 'listen') return passages(level, skill)[lesson]?.title ?? null;
+  return null;
+}
+
+/** Texto de apoio de uma lição de leitura ou escuta. */
+export const lessonPassage = (level: Level, skill: 'read' | 'listen', lesson = 0): Passage | undefined => passages(level, skill)[lesson];
+
 /** Questões de uma lição. Vocabulário é gerado a partir dos cards com distratores determinísticos por semente. */
-export function lessonQuestions(level: Level, skill: ObjectiveSkill, seed = 1): Question[] {
-  if (skill === 'gram') return level.grammar;
-  if (skill === 'read') return level.reading.questions;
-  if (skill === 'listen') return level.listening.questions;
+export function lessonQuestions(level: Level, skill: ObjectiveSkill, seed = 1, lesson = 0): Question[] {
+  if (skill === 'gram') return grammarLessons(level)[lesson] ?? [];
+  if (skill === 'read' || skill === 'listen') return passages(level, skill)[lesson]?.questions ?? [];
   const rand = mulberry32(seed);
   const shuffle = <T,>(a: T[]) => a.map((v) => [rand(), v] as const).sort((x, y) => x[0] - y[0]).map(([, v]) => v);
-  return shuffle(level.cards)
+  // Distratores vêm do nível inteiro: só a lição deixaria as opções fáceis demais.
+  return shuffle(cardLessons(level)[lesson] ?? [])
     .slice(0, 6)
     .map((card) => {
       const others = shuffle(level.cards.filter((x) => x !== card).map((x) => x.meaning)).slice(0, 2);
@@ -62,9 +91,9 @@ export function lessonQuestions(level: Level, skill: ObjectiveSkill, seed = 1): 
     });
 }
 
-/** Tarefa de escrita do nível (a primeira, ou a de id informado). */
-export const writingTask = (level: Level, id?: string): WritingTask | undefined =>
-  id ? level.writing.find((w) => w.id === id) : level.writing[0];
+/** Tarefa de escrita do nível: pelo id, ou pela posição (lição). */
+export const writingTask = (level: Level, id: string | number = 0): WritingTask | undefined =>
+  typeof id === 'string' ? level.writing.find((w) => w.id === id) : level.writing[id];
 
 /**
  * Itens do nivelamento com as opções embaralhadas pela semente (o gabarito no arquivo pode ficar

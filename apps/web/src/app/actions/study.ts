@@ -1,6 +1,6 @@
 'use server';
 
-import { badges, getLevel, getTrack, lessonQuestions, ObjectiveSkill, placementItems, purposes, skills, SkillId, tracks, writingTask } from '@lexi/content';
+import { badges, getLevel, getTrack, lessonCount, lessonQuestions, type Level, ObjectiveSkill, placementItems, purposes, skills, SkillId, tracks, writingTask } from '@lexi/content';
 import {
   earnedBadges,
   gradeText,
@@ -85,6 +85,7 @@ const LessonRef = z.object({
   levelId: z.string().max(4),
   skill: ObjectiveSkill,
   seed: z.number().int().min(1).max(2 ** 31),
+  lesson: z.number().int().min(0).max(199).default(0),
 });
 
 function questionsFor(ref: z.infer<typeof LessonRef>) {
@@ -92,7 +93,27 @@ function questionsFor(ref: z.infer<typeof LessonRef>) {
   if (!track) throw new Error('trilha inválida');
   const level = track.levels.find((l) => l.id === ref.levelId);
   if (!level) throw new Error('nível inválido');
-  return lessonQuestions(level, ref.skill, ref.seed);
+  if (ref.lesson >= lessonCount(level, ref.skill)) throw new Error('lição inválida');
+  return lessonQuestions(level, ref.skill, ref.seed, ref.lesson);
+}
+
+/**
+ * A etapa só fecha quando todas as lições da habilidade foram aprovadas
+ * (no nível com uma lição só, basta a aprovação atual).
+ */
+async function allLessonsPassed(userId: string, trackId: string, level: Level, skill: SkillId) {
+  const n = lessonCount(level, skill);
+  if (n === 1) return true;
+  const db = supabaseAdmin();
+  const where = { user_id: userId, track_id: trackId, level_id: level.id };
+  if (skill === 'write') {
+    const { data } = await db.from('writing_submissions').select('task_id').match(where).eq('passed', true);
+    const ok = new Set((data ?? []).map((r) => r.task_id));
+    return level.writing.every((t) => ok.has(t.id));
+  }
+  const { data } = await db.from('lesson_results').select('lesson, correct, total').match({ ...where, skill });
+  const ok = new Set((data ?? []).filter((r) => lessonXp(r.correct, r.total).passed).map((r) => r.lesson));
+  return Array.from({ length: n }, (_, i) => i).every((i) => ok.has(i));
 }
 
 /** Corrige uma questão (sem gravar nada) para o feedback imediato. */
@@ -119,11 +140,13 @@ export async function submitLesson(input: z.input<typeof LessonRef> & { answers:
     track_id: ref.trackId,
     level_id: ref.levelId,
     skill: ref.skill,
+    lesson: ref.lesson,
     correct,
     total: qs.length,
   });
   const xp = await awardXp(userId, result.xp, 'lesson', today);
-  if (result.passed) {
+  const level = getTrack(ref.trackId)!.levels.find((l) => l.id === ref.levelId)!;
+  if (result.passed && (await allLessonsPassed(userId, ref.trackId, level, ref.skill))) {
     await db
       .from('stages')
       .upsert(
@@ -171,7 +194,7 @@ export async function submitWriting(input: z.input<typeof Writing>) {
   });
   if (error) throw new Error('falha ao salvar a redação');
   const xp = await awardXp(userId, lessonXp(Math.round(result.score / 10), 10).xp, 'lesson', today);
-  if (result.passed) {
+  if (result.passed && (await allLessonsPassed(userId, track.id, level, 'write'))) {
     await db
       .from('stages')
       .upsert(
