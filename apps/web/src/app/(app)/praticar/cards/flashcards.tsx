@@ -4,6 +4,7 @@ import { Button, Note, Over, Track } from '@lexi/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { useBusy } from '@/lib/use-busy';
 import { rateCard } from '@/app/actions/study';
 import { CelebrationQueue, rewardsToCelebrations, type Celebration } from '@/components/celebrate';
 import { speak } from '@/lib/speech';
@@ -24,6 +25,7 @@ export function Flashcards({ cards, levelName, lang }: { cards: Card[]; levelNam
   const [celebrations, setCelebrations] = useState<Celebration[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  useBusy(pending);
   const card = queue[pos];
 
   const rate = (grade: (typeof GRADES)[number][0]) =>

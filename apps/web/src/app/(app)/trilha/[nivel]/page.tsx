@@ -79,7 +79,7 @@ export default async function Page({ params }: { params: Promise<{ nivel: string
           </ul>
         </section>
 
-        <Link href={`/praticar/${first.id}?nivel=${level.id}`} className="btn btn--primary btn--block btn--go">
+        <Link href={p.practiceHref(level.id, first.id)} className="btn btn--primary btn--block btn--go">
           Começar por {first.name} <span aria-hidden="true">→</span>
         </Link>
       </main>

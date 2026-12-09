@@ -4,6 +4,7 @@ import { BigNumber, Button, Note, Over, Seal, Stats } from '@lexi/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { useBusy } from '@/lib/use-busy';
 import { submitWriting } from '@/app/actions/study';
 import { CelebrationQueue, rewardsToCelebrations, type Celebration } from '@/components/celebrate';
 import { PartLabel, PartNext, type Part } from './part';
@@ -27,6 +28,7 @@ export function Writing(props: {
   const [celebrations, setCelebrations] = useState<Celebration[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  useBusy(pending);
   const n = words(text);
   const range = n < props.minWords ? 'abaixo do mínimo' : n > props.maxWords ? 'acima do máximo' : 'dentro do limite';
 

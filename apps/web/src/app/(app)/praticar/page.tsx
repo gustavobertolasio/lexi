@@ -23,7 +23,7 @@ export default async function Page() {
           {skills.map((s, i) => {
             const acc = p.accuracy(p.level.id, s.id);
             return (
-              <Link key={s.id} href={`/praticar/${s.id}`} className="prac-card" style={{ textDecoration: 'none' }}>
+              <Link key={s.id} href={p.practiceHref(p.level.id, s.id)} className="prac-card" style={{ textDecoration: 'none' }}>
                 <span className="xs">§ {i + 1}</span>
                 <b>{s.name}</b>
                 <Track value={acc ?? 0} />

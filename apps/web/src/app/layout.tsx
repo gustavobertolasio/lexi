@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
+import { Suspense } from 'react';
+import { NavProgress } from '@/components/nav-progress';
 import { RegisterSW } from '@/components/register-sw';
 import './globals.css';
 
@@ -27,6 +29,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="pt-BR" data-theme={theme === 'light' || theme === 'dark' ? theme : undefined}>
       <body>
+        <Suspense>
+          <NavProgress />
+        </Suspense>
         {children}
         <RegisterSW />
       </body>

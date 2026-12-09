@@ -39,9 +39,10 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims valida o JWT localmente (chaves assimétricas), sem ida e volta ao Supabase a cada clique.
+  // As páginas e as server actions continuam confirmando o usuário com getUser() antes de ler ou gravar.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? { id: data.claims.sub } : null;
 
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC.some((p) => path.startsWith(p));

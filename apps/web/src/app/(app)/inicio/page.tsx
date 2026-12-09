@@ -81,7 +81,7 @@ export default async function Page() {
                 const done = p.isDone(level.id, s.id);
                 const cur = next?.id === s.id;
                 return (
-                  <Link key={s.id} href={`/praticar/${s.id}`} className={itemClass(done ? 'done' : cur ? 'cur' : undefined)}>
+                  <Link key={s.id} href={p.practiceHref(p.level.id, s.id)} className={itemClass(done ? 'done' : cur ? 'cur' : undefined)}>
                     <span className="n">§ {i + 1}</span>
                     {s.name}
                     <em>{done ? 'Concluída' : cur ? 'Próxima' : ''}</em>
@@ -94,7 +94,7 @@ export default async function Page() {
               </Link>
             </div>
             {next ? (
-              <Link href={`/praticar/${next.id}`} className="btn btn--primary btn--block btn--go">
+              <Link href={p.practiceHref(p.level.id, next.id)} className="btn btn--primary btn--block btn--go">
                 Continuar: {next.name} <span aria-hidden="true">→</span>
               </Link>
             ) : (

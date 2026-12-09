@@ -3,6 +3,7 @@
 import { Button, Note, Over, Seal, Track } from '@lexi/ui';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { useBusy } from '@/lib/use-busy';
 import { gradePlacement, saveGoal } from '@/app/actions/study';
 
 type PItem = { q: string; options: string[]; passage?: string };
@@ -44,6 +45,7 @@ export function Stepper(props: {
   const [placed, setPlaced] = useState<PlacementResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, start] = useTransition();
+  useBusy(saving);
   const track = props.tracks.find((t) => t.id === g.trackId) ?? props.tracks[0]!;
   const level = track.levels.find((l) => l.id === g.levelId);
   const set = (patch: Partial<Goal>) => setG((x) => ({ ...x, ...patch }));

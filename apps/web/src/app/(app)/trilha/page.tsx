@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { setCurrentLevel } from '@/app/actions/study';
 import { TopBar } from '@/components/nav';
+import { SubmitButton } from '@/components/submit-button';
 import { loadProgress } from '@/lib/data';
 
 export const metadata: Metadata = { title: 'Trilha' };
@@ -60,7 +61,7 @@ export default async function Page() {
                       </div>
                     );
                   return (
-                    <Link key={s.id} href={`/praticar/${s.id}?nivel=${L.id}`} className={itemClass(done ? 'done' : cur ? 'cur' : undefined)}>
+                    <Link key={s.id} href={p.practiceHref(L.id, s.id)} className={itemClass(done ? 'done' : cur ? 'cur' : undefined)}>
                       <span className="n">§ {k + 1}</span>
                       {s.name}
                       <em>{done ? 'Concluída · refazer' : count ? (cur ? `${count} · continuar →` : count) : cur ? 'Iniciar →' : 'Disponível'}</em>
@@ -69,9 +70,9 @@ export default async function Page() {
                 })}
                 {i !== li && !locked && (
                   <form action={setCurrentLevel.bind(null, L.id)}>
-                    <button className="btn btn--ghost btn--sm" style={{ marginTop: 8, paddingLeft: 0 }}>
+                    <SubmitButton className="btn btn--ghost btn--sm btn--flush" pendingText="Salvando…">
                       Definir como nível atual
-                    </button>
+                    </SubmitButton>
                   </form>
                 )}
               </section>

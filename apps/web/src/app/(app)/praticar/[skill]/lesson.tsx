@@ -4,6 +4,7 @@ import { BigNumber, Button, Note, Over, Seal, Stats, Track } from '@lexi/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { useBusy } from '@/lib/use-busy';
 import { gradeAnswer, submitLesson } from '@/app/actions/study';
 import { CelebrationQueue, rewardsToCelebrations, type Celebration } from '@/components/celebrate';
 import { speak } from '@/lib/speech';
@@ -30,9 +31,12 @@ export function Lesson(props: {
   const [celebrations, setCelebrations] = useState<Celebration[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  useBusy(pending);
   const q = questions[i];
 
-  const choose = (choice: number) =>
+  const [choosing, setChoosing] = useState<number | null>(null);
+  const choose = (choice: number) => {
+    setChoosing(choice);
     start(async () => {
       try {
         const r = await gradeAnswer({ ...props.ref_, index: i, choice });
@@ -42,6 +46,7 @@ export function Lesson(props: {
         setError('Não foi possível corrigir agora. Verifique sua conexão.');
       }
     });
+  };
 
   const next = () => {
     setFeedback(null);
@@ -142,7 +147,7 @@ export function Lesson(props: {
               disabled={!!feedback || pending}
               onClick={() => choose(j)}
             >
-              <span className="n">{'abcde'[j]}</span>
+              <span className="n">{pending && !feedback && choosing === j ? <span className="spinner" aria-hidden="true" /> : 'abcde'[j]}</span>
               {o}
             </button>
           ))}

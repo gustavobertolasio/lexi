@@ -7,6 +7,7 @@ import { TopBar } from '@/components/nav';
 import { loadProgress } from '@/lib/data';
 import { supabaseServer } from '@/lib/supabase/server';
 import { DeleteAccount, MarketingToggle, ThemePicker } from './client';
+import { SubmitButton } from '@/components/submit-button';
 
 export const metadata: Metadata = { title: 'Perfil' };
 const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR');
@@ -83,7 +84,9 @@ export default async function Page() {
               </div>
             </div>
             <form action={signOut}>
-              <button className="btn btn--ghost">Sair da conta</button>
+              <SubmitButton className="btn btn--ghost" pendingText="Saindo…">
+                Sair da conta
+              </SubmitButton>
             </form>
           </section>
         </div>

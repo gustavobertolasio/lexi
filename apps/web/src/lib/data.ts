@@ -110,6 +110,11 @@ export const loadProgress = cache(async () => {
     isDone: (levelId: string, skill: string) => done.has(`${levelId}:${skill}`),
     accuracy,
     lessons,
+    /** Link direto para a próxima lição (evita um redirecionamento extra nos níveis com várias lições). */
+    practiceHref: (levelId: string, skill: SkillId) => {
+      const ls = lessons(levelId, skill);
+      return `/praticar/${skill}?nivel=${levelId}${ls.total > 1 ? `&licao=${ls.next + 1}` : ''}`;
+    },
     preparation: preparation(done.size, track.levels.length, skills.length),
     earned: new Map((earned.data ?? []).map((b) => [b.badge_id, b.earned_on as string])),
     badges,
